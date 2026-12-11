@@ -11,6 +11,9 @@
 #include <cmath>
 #include <condition_variable>
 #include <cstring>
+#ifdef FLVA_QUALIFICATION_SHERPA_VERSION
+#include <cstdio>
+#endif
 #include <memory>
 #include <mutex>
 #include <string>
@@ -29,6 +32,13 @@
 #endif
 
 namespace {
+
+#ifdef FLVA_QUALIFICATION_SHERPA_VERSION
+// Set only by the isolated host qualification compile.
+constexpr char kExpectedSherpaVersion[] = FLVA_QUALIFICATION_SHERPA_VERSION;
+#else
+constexpr char kExpectedSherpaVersion[] = "1.12.14";
+#endif
 
 constexpr int kVadRate = 16000;
 constexpr int kVadWindow = 512;
@@ -81,7 +91,14 @@ class Session {
     if (config_.input_rate < 8000 || config_.input_rate > 192000 || !config_.vad || !config_.encoder ||
         !config_.decoder || !config_.joiner || !config_.asr_tokens || !config_.tts_model ||
         !config_.tts_tokens || !config_.tts_lexicon) { *error = "invalidAsset"; return false; }
-    if (std::string(SherpaOnnxGetVersionStr()) != "1.12.14") { *error = "unsupportedProfile"; return false; }
+    const char* sherpa_version = SherpaOnnxGetVersionStr();
+    if (std::strcmp(sherpa_version, kExpectedSherpaVersion) != 0) {
+#ifdef FLVA_QUALIFICATION_SHERPA_VERSION
+      std::fprintf(stderr, "sherpa runtime version mismatch: expected %s, loaded %s\n", kExpectedSherpaVersion, sherpa_version);
+#endif
+      *error = "unsupportedProfile";
+      return false;
+    }
 #ifdef FLVA_ENABLE_LLM
     if (!llm_model_path_.empty()) llm_ = std::make_unique<flva::LlmAdapter>(llm_model_path_);
 #else

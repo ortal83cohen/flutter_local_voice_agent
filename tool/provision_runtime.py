@@ -51,6 +51,10 @@ DESKTOP_INSTALL = {
 }
 
 RELEASE_URL = 'https://github.com/k2-fsa/sherpa-onnx/releases/download/v1.12.14/'
+IOS_FRAMEWORKS = (
+    'build-ios/sherpa-onnx.xcframework',
+    'build-ios/ios-onnxruntime/1.17.1/onnxruntime.xcframework',
+)
 
 
 def sha256_file(path):
@@ -82,10 +86,40 @@ def _install_android(scratch, root):
 
 def _install_ios(scratch, root):
     target = root / 'ios/Frameworks'
+    for path in (target.parent, target):
+        if path.is_symlink() or (path.exists() and not path.is_dir()):
+            raise ValueError(f'Incompatible iOS framework destination: {path}')
+
+    trees = [scratch / framework for framework in IOS_FRAMEWORKS]
+    identical_links = set()
+    for tree in trees:
+        if not tree.is_dir() or tree.is_symlink():
+            raise ValueError(f'Expected iOS framework missing from archive: {tree.name}')
+        destination = target / tree.name
+        for source in (tree, *tree.rglob('*')):
+            existing = destination / source.relative_to(tree)
+            if not (existing.exists() or existing.is_symlink()):
+                continue
+            if source.is_symlink():
+                if existing.is_symlink() and source.readlink() == existing.readlink():
+                    identical_links.add(source)
+                    continue
+            elif not existing.is_symlink() and (
+                (source.is_dir() and existing.is_dir())
+                or (source.is_file() and existing.is_file())
+            ):
+                continue
+            raise ValueError(f'Incompatible iOS framework destination: {existing}')
+
+    def skip_identical_links(directory, names):
+        return [name for name in names if Path(directory) / name in identical_links]
+
     target.mkdir(parents=True, exist_ok=True)
-    for file in ('build-ios/sherpa-onnx.xcframework', 'build-ios/ios-onnxruntime/1.17.1/onnxruntime.xcframework'):
-        path = scratch / file
-        shutil.copytree(path, target / path.name, dirs_exist_ok=True, symlinks=True)
+    for tree in trees:
+        shutil.copytree(
+            tree, target / tree.name, dirs_exist_ok=True, symlinks=True,
+            ignore=skip_identical_links,
+        )
 
 
 def _install_desktop(platform, scratch, root):

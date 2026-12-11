@@ -19,7 +19,8 @@ network waits, cancellation, cache integrity and concurrent activation.
 
 These tests use actual temporary files for manifest integrity and injected
 platform schedulers for lifecycle fault cases. They do not count as speech-engine
-or microphone tests. Flutter 3.47.0 / Dart 3.13.0 is the validation toolchain.
+or microphone tests. Package checks run on Flutter 3.47.0 / Dart 3.13.0 and
+Flutter 3.50.2 / Dart 3.14.2.
 
 ## Native
 
@@ -37,6 +38,31 @@ VITS lexicon, and mono 16 kHz PCM16 test WAV. The script compiles and runs real
 speech smoke and failure tests. It has no fake-engine mode. It checks repeated
 real turns, stale replies, overflow, invalid assets/rates, interruption, silence
 after cancellation and stop/dispose.
+
+Run the provisioned Sherpa 1.12.14 runtime first, then qualify a candidate
+with the same verified `en-us-ljs-zipformer-int8` catalog pack and WAV. Set
+`pack` to the installed pack directory from `verification.json` and
+`fixture_wav` to the local copy of the test WAV. Set `baseline_runtime` to the
+provisioned 1.12.14 library directory, `candidate_runtime` to the extracted
+2.0.4 library directory, and `candidate_header` to the downloaded `c-api.h`.
+Use the [pinned Zipformer test WAV](https://huggingface.co/csukuangfj/sherpa-onnx-streaming-zipformer-en-2023-06-26/blob/672fbf1b30579d6585301139bb363f42a0ad4a24/test_wavs/0.wav)
+and the [tagged Sherpa C header](https://raw.githubusercontent.com/k2-fsa/sherpa-onnx/v2.0.4/sherpa-onnx/c-api/c-api.h).
+
+```sh
+set -- "$pack/vad/silero_vad.onnx" "$pack/asr/encoder.int8.onnx" \
+  "$pack/asr/decoder.int8.onnx" "$pack/asr/joiner.int8.onnx" \
+  "$pack/asr/tokens.txt" "$pack/tts/vits-ljs.int8.onnx" \
+  "$pack/tts/tokens.txt" "$pack/tts/lexicon.txt" "$fixture_wav"
+python3 tool/test_native.py --ubsan --runtime "$baseline_runtime" --assets "$@"
+python3 tool/test_native.py --ubsan --runtime "$candidate_runtime" --assets "$@" \
+  --candidate-version 2.0.4 --candidate-header "$candidate_header"
+```
+
+The runner checks the header's SHA-256 before compiling, stages those bytes in a
+temporary build directory, and checks the linked release before any model is
+constructed. Both runs exercise local host inference with one speech fixture.
+Physical devices, browser inference, corpus accuracy and performance require
+separate qualification.
 
 `--sanitize` additionally requests ASan. The local host's ASan runtime stalled
 before `main` even for an empty probe; that run is not counted as passed. UBSan

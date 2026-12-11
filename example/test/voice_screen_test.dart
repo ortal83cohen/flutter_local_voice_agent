@@ -1,9 +1,9 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_local_voice_agent/flutter_local_voice_agent.dart';
 import 'package:flutter_local_voice_agent_example/main.dart';
 import 'package:flutter_local_voice_agent_example/model_storage.dart';
 import 'package:flutter_local_voice_agent_example/voice_screen_controller.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 
 void main() {
   testWidgets('catalog UI has no path input and Start waits for native setup', (

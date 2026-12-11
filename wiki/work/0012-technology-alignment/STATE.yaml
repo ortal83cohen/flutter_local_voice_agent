@@ -1,0 +1,46 @@
+id: "0012-technology-alignment"
+title: "Update toolchain compatibility and qualify speech runtime upgrades"
+route: full
+phase: done
+round: 2
+verdict: PASS
+owner_agent: root
+created: "2026-12-11"
+updated: "2026-12-11"
+blockers: []
+followups:
+  - summary: "Verify hosted checks and Android use with built-in Kotlin on a separate consumer configuration."
+    severity: IMPORTANT
+    owner: root
+  - summary: "Verify Xcode CocoaPods builds, SwiftPM source packaging, macOS embedding/signing and real-device audio."
+    severity: IMPORTANT
+    owner: root
+  - summary: "Qualify Sherpa 2.0.4 across native and browser targets and check other packs and Silero 6.3 on a corpus before release."
+    severity: IMPORTANT
+    owner: root
+decisions:
+  - round: 1
+    verdict: FAIL
+    action: revise-plan
+    reason: "Plan F-001 requires a trusted digest of the candidate header, independent of the loaded runtime version. Record the exact tagged digest per qualified release and require a wrong-header negative before compilation."
+  - round: 1
+    verdict: PASS
+    action: annotate-only
+    reason: "Research F-001 identifies a newer Material release. Retain 1.11.1 because the example passed both exact SDKs with that pin and behavior with 1.13.0 has not been tested."
+  - round: 2
+    verdict: PASS
+    action: freeze-criteria
+    reason: "Independent confirmation accepted the candidate header and loaded-runtime checks. The acceptance criteria are frozen."
+  - round: 1
+    verdict: FAIL
+    action: revise-implementation
+    reason: "Implementation F-001 reproduced an accepted archive missing a required native header. Verify the three shared C++ includes and the macOS permission header for the applicable platform, and exercise omitted-file regressions."
+  - round: 1
+    verdict: FAIL
+    action: revise-implementation
+    reason: "Implementation F-002 reproduced an accepted package without native plugin metadata. Validate the selected Apple registration in the package manifest and reject missing registration before staging can publish."
+  - round: 2
+    verdict: PASS
+    action: close-implementation-findings
+    reason: "Independent confirmation rejected both original malformed inputs and exercised official package preparation and reuse. Both full exact-SDK suites passed after the repair."
+escalations: []

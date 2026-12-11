@@ -7,8 +7,16 @@ on:
 
 jobs:
   package:
-    name: Flutter package
+    name: ${{ matrix.name }}
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - flutter: "3.47.0"
+            name: Flutter package
+          - flutter: "3.50.2"
+            name: Flutter package (3.50.2)
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -17,6 +25,50 @@ jobs:
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
-          flutter-version: 3.47.0
+          flutter-version: ${{ matrix.flutter }}
       - run: flutter --version
       - run: bash tool/check.sh
+
+  android:
+    name: Android arm64 APK (${{ matrix.flutter }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        flutter: ["3.47.0", "3.50.2"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - name: Install Android build inputs
+        run: |
+          "${ANDROID_SDK_ROOT}/cmdline-tools/latest/bin/sdkmanager" \
+            "platforms;android-35" "platforms;android-36" "build-tools;36.0.0" \
+            "ndk;28.2.13676358" "cmake;3.22.1"
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: ${{ matrix.flutter }}
+      - run: flutter --version
+      - run: python3 tool/provision_runtime.py android
+      - name: Build debug APK
+        working-directory: example
+        run: flutter build apk --debug --target-platform android-arm64
+      - name: Verify packaged arm64 native libraries
+        working-directory: example
+        run: |
+          python3 - <<'PY'
+          from zipfile import ZipFile
+
+          with ZipFile("build/app/outputs/flutter-apk/app-debug.apk") as apk:
+              for library in ("libflva.so", "libsherpa-onnx-c-api.so", "libonnxruntime.so"):
+                  entry = apk.getinfo(f"lib/arm64-v8a/{library}")
+                  if entry.file_size == 0:
+                      raise SystemExit(f"{entry.filename} is empty")
+                  print(f"{entry.filename}: {entry.file_size} bytes")
+          PY

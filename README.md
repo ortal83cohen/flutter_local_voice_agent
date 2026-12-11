@@ -60,7 +60,8 @@ community.
 | Background / wake word | Unsupported |
 | Full duplex / barge-in | Unsupported |
 
-Requires Flutter 3.47.0 / Dart 3.13.0. The macOS example was built on this
+Requires Flutter 3.47.0 / Dart 3.13.0. Package and Android example checks use
+Flutter 3.47.0 and 3.50.2. The macOS example was built on this
 host (`flutter build macos --debug` exit 0). Windows and Linux are
 source-complete; Flutter desktop builds of those two hosts were not run on
 this macOS checkout. Parent 0002 VITS allocation, physical mobile
@@ -196,6 +197,7 @@ python3 tool/lint_wiki.py
 - [Explicit model preparation](doc/model-preparation.md)
 - [Optional local LLM](doc/llm.md)
 - [Native testing](doc/testing.md)
+- [Private Apple dependency preparation](doc/apple-consumer-setup.md)
 - [Third-party notices](third_party/README.md)
 - [Issue tracker](https://github.com/ortal83cohen/flutter_local_voice_agent/issues)
 

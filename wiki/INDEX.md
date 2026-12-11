@@ -244,3 +244,24 @@ to this index when they are created.
 | [Plan review](work/0011-example-conversation-activity/validation/plan-review-01.md) | Inspect the independent plan verdict. |
 | [Implementation review](work/0011-example-conversation-activity/validation/impl-review-01.md) | Inspect the independent implementation verdict. |
 | [Verification](work/0011-example-conversation-activity/04-verification.md) | Inspect the pasted format, analyze, test and wiki-lint output. |
+
+## Technology alignment
+
+| Document | Read it when |
+| --- | --- |
+| [Research consolidation](work/0012-technology-alignment/00-research.md) | Comparing the new toolchain, Apple preparation and candidate engine evidence. |
+| [Flutter toolchain](work/0012-technology-alignment/research/flutter-toolchain.md) | Inspecting exact Flutter and Android requirements and the example Material migration. |
+| [Apple distribution](work/0012-technology-alignment/research/apple-distribution.md) | Inspecting the actual published archive, SwiftPM findings and clean staging options. |
+| [Speech runtime](work/0012-technology-alignment/research/speech-runtime.md) | Inspecting candidate archives, ABI changes and the real compact-pack comparison. |
+| [Plan](work/0012-technology-alignment/01-plan.md) | Reviewing the selected implementation and delivery limits. |
+| [Acceptance criteria](work/0012-technology-alignment/02-criteria.md) | Checking required behavior and evidence for this work item. |
+| [Tasks](work/0012-technology-alignment/03-tasks.md) | Following integration order and exclusive ownership. |
+| [Work state](work/0012-technology-alignment/STATE.yaml) | Checking progress, open gates and review decisions. |
+| [Research review](work/0012-technology-alignment/validation/research-review-01.md) | Checking source and comparison findings. |
+| [Plan review](work/0012-technology-alignment/validation/plan-review-01.md) | Reading the initial candidate-header finding. |
+| [Plan confirmation](work/0012-technology-alignment/validation/plan-review-02.md) | Confirming release identity separately for the header and library. |
+| [Verification](work/0012-technology-alignment/04-verification.md) | Inspecting exact SDK, APK, Apple preparation and native engine evidence. |
+| [Implementation review](work/0012-technology-alignment/validation/impl-review-01.md) | Inspecting independently reproduced malformed Apple archives and criterion results. |
+| [Implementation confirmation](work/0012-technology-alignment/validation/impl-review-02.md) | Confirming rejection of both original malformed archives and successful staging of the published package. |
+| [Delivery](work/0012-technology-alignment/05-delivery.md) | Reviewing the implemented changes, verification and outstanding physical checks. |
+| [Technology alignment decision](adr/0006-scoped-technology-alignment.md) | Understanding why each upgrade has a separate compatibility boundary. |

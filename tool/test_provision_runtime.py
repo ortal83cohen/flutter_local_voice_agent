@@ -67,6 +67,28 @@ def _write_fixture(path, platform):
             tar.addfile(info, io.BytesIO(payload))
 
 
+def _write_ios_fixture(path):
+    with tarfile.open(path, 'w:bz2') as tar:
+        for prefix, slices, header in (
+            ('build-ios/sherpa-onnx', ('ios-arm64', 'ios-arm64_x86_64-simulator'),
+             'sherpa-onnx/c-api/c-api.h'),
+            ('build-ios/ios-onnxruntime/1.17.1/onnxruntime',
+             ('ios-arm64', 'ios-arm64_x86_64-simulator', 'macos-arm64_x86_64'),
+             'onnxruntime_c_api.h'),
+        ):
+            name = Path(prefix).name
+            framework = prefix + '.xcframework'
+            for file in ('Info.plist', f'Headers/{header}', *(f'{arch}/{name}.a' for arch in slices)):
+                info = tarfile.TarInfo(f'{framework}/{file}')
+                info.size = 3
+                tar.addfile(info, io.BytesIO(b'abc'))
+            for arch in slices:
+                link = tarfile.TarInfo(f'{framework}/{arch}/lib{name}.a')
+                link.type = tarfile.SYMTYPE
+                link.linkname = f'{name}.a'
+                tar.addfile(link)
+
+
 def _dest(root, platform):
     return root / pr.DESKTOP_INSTALL[platform]['dest']
 
@@ -141,6 +163,31 @@ class ProvisionRuntimeTest(unittest.TestCase):
                 link = dest / 'libonnxruntime.dylib'
                 self.assertTrue(link.is_symlink())
                 self.assertEqual(link.readlink().as_posix(), 'libonnxruntime.1.17.1.dylib')
+
+    def test_ios_retry_preserves_links_and_optional_framework(self):
+        archive = self.root / 'ios.tar.bz2'
+        _write_ios_fixture(archive)
+        filename, _ = pr.ASSETS['ios']
+        pr.ASSETS['ios'] = (filename, _sha256(archive))
+        optional = self.root / 'ios/Frameworks/flva-llm.xcframework'
+        optional.mkdir(parents=True)
+        (optional / 'keep').write_bytes(b'optional input')
+
+        pr.provision('ios', archive, self.root)
+        link = self.root / 'ios/Frameworks/sherpa-onnx.xcframework/ios-arm64/libsherpa-onnx.a'
+        original_inode = link.lstat().st_ino
+        pr.provision('ios', archive, self.root)
+        self.assertEqual(link.lstat().st_ino, original_inode)
+        self.assertEqual(link.readlink(), Path('sherpa-onnx.a'))
+        self.assertEqual(link.read_bytes(), b'abc')
+        self.assertEqual((optional / 'keep').read_bytes(), b'optional input')
+
+        link.unlink()
+        link.symlink_to('unexpected.a')
+        with self.assertRaisesRegex(ValueError, 'Incompatible iOS framework destination'):
+            pr.provision('ios', archive, self.root)
+        self.assertEqual(link.readlink(), Path('unexpected.a'))
+        self.assertEqual((optional / 'keep').read_bytes(), b'optional input')
 
 
 def main():

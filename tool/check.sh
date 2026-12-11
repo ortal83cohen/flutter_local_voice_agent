@@ -11,6 +11,9 @@ dart format --output=none --set-exit-if-changed $format_paths; echo 'Stage 3 pas
 dart analyze --fatal-infos --fatal-warnings; (cd example && dart analyze --fatal-infos --fatal-warnings); echo 'Stage 4 passed: analysis'
 if [ -d test ]; then flutter test; else echo 'No root test directory; skipping package tests'; fi
 if [ -d example/test ]; then (cd example && flutter test); else echo 'No example/test directory; skipping example tests'; fi
+python3 tool/test_provision_runtime.py
+python3 tool/test_prepare_apple_consumer.py
+python3 tool/test_native_candidate.py
 python3 tool/test_native.py; echo 'Stage 5 passed: tests'
 dart pub publish --dry-run; echo 'Stage 6 passed: package dry run'
 sh tool/test_bump_patch_version.sh; sh tool/test_occupied_pubdev_versions.sh; echo 'Stage 7 passed: release helper tests'
